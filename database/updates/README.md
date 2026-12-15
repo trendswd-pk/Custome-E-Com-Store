@@ -13,4 +13,4 @@ Har client ke Supabase → SQL Editor mein us folder ki files **number order** m
 
 | Folder | Summary |
 | --- | --- |
-| [`2026-12-15`](./2026-12-15/) | `get_store_settings_bundle` — settings bootstrap / free-tier load cut |
+| [`2026-12-15`](./2026-12-15/) | `get_store_settings_bundle` + `custom-scripts` (pixels / head-body tags) |

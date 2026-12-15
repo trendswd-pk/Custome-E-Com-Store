@@ -1,8 +1,13 @@
-import { Image, MessageCircle, Palette, Tag } from 'lucide-react'
+import { Code2, Image, MessageCircle, Palette, Tag } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 /** Keys under Supabase `store_settings` for site-wide theme options. */
-export type AdminGlobalSettingId = 'general' | 'logo-favicon' | 'floating-buttons' | 'badges'
+export type AdminGlobalSettingId =
+  | 'general'
+  | 'logo-favicon'
+  | 'floating-buttons'
+  | 'badges'
+  | 'custom-scripts'
 
 export type AdminGlobalSettingItem = {
   id: AdminGlobalSettingId
@@ -35,5 +40,11 @@ export const GLOBAL_SETTINGS_ITEMS: AdminGlobalSettingItem[] = [
     name: 'Floating buttons',
     description: 'Back to top and WhatsApp chat',
     icon: MessageCircle,
+  },
+  {
+    id: 'custom-scripts',
+    name: 'Custom scripts',
+    description: 'Google, Meta, TikTok pixels & head/body tags',
+    icon: Code2,
   },
 ]

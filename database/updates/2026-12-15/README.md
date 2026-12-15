@@ -5,14 +5,17 @@ Har client ke **Supabase** project pe ye SQL run karo jab is date ka code deploy
 ## Run order
 
 1. Supabase Dashboard → **SQL Editor** → New query  
-2. Open / paste: [`001-get-store-settings-bundle.sql`](./001-get-store-settings-bundle.sql)  
-3. **Run** (idempotent — dobara chalana safe hai)
+2. Run in order:
+   - [`001-get-store-settings-bundle.sql`](./001-get-store-settings-bundle.sql)
+   - [`002-custom-scripts.sql`](./002-custom-scripts.sql)
+3. Har file **Run** (idempotent — dobara chalana safe hai)
 
 ## Kya add hota hai
 
 | Item | Purpose |
 | --- | --- |
 | `get_store_settings_bundle(text[])` | Admin + theme bootstrap — kai `store_settings` keys ek query mein |
+| `store_settings` key `custom-scripts` | Named script files (Google, Meta, TikTok…) — list + edit/delete |
 
 ## Code jo is pe depend karta hai
 

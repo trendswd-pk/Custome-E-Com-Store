@@ -623,4 +623,13 @@ values (
 )
 on conflict (key) do nothing;
 
+insert into public.store_settings (key, value)
+values (
+  'custom-scripts',
+  jsonb_build_object(
+    'files', '[]'::jsonb
+  )
+)
+on conflict (key) do nothing;
+
 notify pgrst, 'reload schema';
