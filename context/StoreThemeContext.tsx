@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -25,6 +26,7 @@ import {
   STORE_MENU_REFRESH_EVENT,
   writeCachedMainMenu,
 } from '@/lib/store-menu-client'
+import { STORE_SECTION_FOCUS_REFRESH_MS } from '@/lib/store-section-client'
 import {
   STORE_THEME_REFRESH_EVENT,
   type StoreThemeRefreshDetail,
@@ -71,24 +73,29 @@ export function StoreThemeProvider({ children }: { children: ReactNode }) {
   const menuRefreshInFlight = useRef(false)
   const hadCachedMenu = useRef(false)
   const menuCacheKeyRef = useRef('default')
+  const lastFocusMenuRefreshAt = useRef(0)
 
-  const applyMenuItems = useCallback((items: StoreNavItem[], menuKey: string) => {
+  const applyMenuItems = useCallback((items: StoreNavItem[]) => {
     setMainMenu((prev) => {
       if (mainMenusEqual(prev, items)) return prev
-      writeCachedMainMenu(items, menuKey)
-      menuCacheKeyRef.current = menuKey
+      writeCachedMainMenu(items, menuCacheKeyRef.current)
       return items
     })
   }, [])
 
   const refreshMenu = useCallback(
     async (mode: 'initial' | 'background' | 'force', menuKey: string) => {
-      if (menuRefreshInFlight.current && mode === 'background') return
+      if (menuRefreshInFlight.current) return
+      // Skip background Shopify polls while the tab is hidden (Courier-Dashboard pattern).
+      if (mode === 'background' && typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        return
+      }
       menuRefreshInFlight.current = true
+      menuCacheKeyRef.current = menuKey
       try {
         const items = await fetchMainMenuFromApi()
         if (items) {
-          applyMenuItems(items, menuKey)
+          applyMenuItems(items)
         } else if (mode === 'initial' && !hadCachedMenu.current) {
           setMainMenu(FALLBACK_MAIN_MENU)
         }
@@ -104,64 +111,63 @@ export function StoreThemeProvider({ children }: { children: ReactNode }) {
     [applyMenuItems]
   )
 
+  useLayoutEffect(() => {
+    const cached = readCachedMainMenu()
+    if (cached) {
+      hadCachedMenu.current = true
+      setMainMenu(cached)
+      setMenuLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     let cancelled = false
 
-    void fetch('/api/admin/logo-favicon', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_LOGO_FAVICON))
-      .then((data: LogoFaviconConfig) => {
-        if (!cancelled) setLogoFavicon(data)
-      })
-      .catch(() => {
-        if (!cancelled) setLogoFavicon(DEFAULT_LOGO_FAVICON)
-      })
+    void fetch('/api/store/theme-bootstrap', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            logoFavicon?: LogoFaviconConfig
+            generalSettings?: GeneralSettingsConfig
+            headerNav?: HeaderNavSettingsConfig
+            storeName?: string
+          } | null
+        ) => {
+          if (cancelled || !data) return
 
-    void fetch('/api/admin/general-settings', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_GENERAL_SETTINGS))
-      .then((data: GeneralSettingsConfig) => {
-        if (!cancelled) setGeneralSettings(data)
-      })
-      .catch(() => {
-        if (!cancelled) setGeneralSettings(DEFAULT_GENERAL_SETTINGS)
-      })
+          if (data.logoFavicon) setLogoFavicon(data.logoFavicon)
+          if (data.generalSettings) setGeneralSettings(data.generalSettings)
+          if (typeof data.storeName === 'string') setStoreName(data.storeName.trim())
 
-    void fetch('/api/store/shop')
-      .then((res) => (res.ok ? res.json() : { name: '' }))
-      .then((data: { name?: string }) => {
-        if (!cancelled) setStoreName(String(data.name ?? '').trim())
-      })
+          const nextHeader = data.headerNav ?? DEFAULT_HEADER_NAV_SETTINGS
+          setHeaderNav(nextHeader)
+
+          const menuKey = buildMenuCacheKey(nextHeader.menuId, nextHeader.menuHandle)
+          menuCacheKeyRef.current = menuKey
+
+          const cached = readCachedMainMenu(menuKey)
+          if (cached) {
+            hadCachedMenu.current = true
+            setMainMenu(cached)
+            setMenuLoading(false)
+            void refreshMenu('background', menuKey)
+          } else {
+            hadCachedMenu.current = false
+            void refreshMenu('initial', menuKey)
+          }
+        }
+      )
       .catch(() => {
-        if (!cancelled) setStoreName('')
+        if (cancelled) return
+        setLogoFavicon(DEFAULT_LOGO_FAVICON)
+        setGeneralSettings(DEFAULT_GENERAL_SETTINGS)
+        setHeaderNav(DEFAULT_HEADER_NAV_SETTINGS)
+        setStoreName('')
+        void refreshMenu('initial', 'default')
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
-      })
-
-    void fetch('/api/admin/header-settings', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_HEADER_NAV_SETTINGS))
-      .then((data: HeaderNavSettingsConfig) => {
-        if (cancelled) return
-        setHeaderNav(data)
-
-        const menuKey = buildMenuCacheKey(data.menuId, data.menuHandle)
-        menuCacheKeyRef.current = menuKey
-
-        const cached = readCachedMainMenu(menuKey)
-        if (cached) {
-          hadCachedMenu.current = true
-          setMainMenu(cached)
-          setMenuLoading(false)
-          void refreshMenu('background', menuKey)
-        } else {
-          hadCachedMenu.current = false
-          void refreshMenu('initial', menuKey)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setHeaderNav(DEFAULT_HEADER_NAV_SETTINGS)
-          void refreshMenu('initial', 'default')
-        }
       })
 
     const intervalId = window.setInterval(() => {
@@ -181,6 +187,28 @@ export function StoreThemeProvider({ children }: { children: ReactNode }) {
       const refreshLogo = !keys || keys.includes('logo-favicon')
       const refreshGeneral = !keys || keys.includes('general')
       const refreshHeader = !keys || keys.includes('header-nav')
+
+      // Prefer one bootstrap round-trip when multiple theme keys refresh together.
+      if (refreshLogo && refreshGeneral && refreshHeader) {
+        void fetch('/api/store/theme-bootstrap', { cache: 'no-store' })
+          .then((res) => (res.ok ? res.json() : null))
+          .then(
+            (
+              data: {
+                logoFavicon?: LogoFaviconConfig
+                generalSettings?: GeneralSettingsConfig
+                headerNav?: HeaderNavSettingsConfig
+              } | null
+            ) => {
+              if (!data) return
+              if (data.logoFavicon) setLogoFavicon(data.logoFavicon)
+              if (data.generalSettings) setGeneralSettings(data.generalSettings)
+              if (data.headerNav) setHeaderNav(data.headerNav)
+            }
+          )
+          .catch(() => {})
+        return
+      }
 
       if (refreshLogo) {
         void fetch('/api/admin/logo-favicon', { cache: 'no-store' })
@@ -216,6 +244,10 @@ export function StoreThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const refreshFromShopify = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      const now = Date.now()
+      if (now - lastFocusMenuRefreshAt.current < STORE_SECTION_FOCUS_REFRESH_MS) return
+      lastFocusMenuRefreshAt.current = now
       clearCachedMainMenu()
       void refreshMenu('force', menuCacheKeyRef.current)
     }

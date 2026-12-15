@@ -745,606 +745,203 @@ export function AdminEditorProvider({ children }: { children: ReactNode }) {
     clearStoreSettingsBrowserCaches()
   }, [])
 
-  useEffect(() => {
-    void fetch('/api/admin/announcement', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_ANNOUNCEMENT))
-      .then((data: AnnouncementConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setAnnouncementSaved(data)
-        setAnnouncementDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setAnnouncementSaved(DEFAULT_ANNOUNCEMENT)
-        setAnnouncementDraft(DEFAULT_ANNOUNCEMENT)
-      })
-      .finally(() => setAnnouncementLoading(false))
-  }, [])
-
+  // One Vercel invocation + one Supabase bundle read (vs ~25 parallel admin GETs).
   useEffect(() => {
     let cancelled = false
 
-    void fetch('/api/admin/hero-banner', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_HERO_BANNER))
-      .then((data: HeroBannerConfig) => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHeroBannerSaved(data)
+    void fetch('/api/admin/settings-bootstrap', { cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('bootstrap failed')
+        return res.json() as Promise<{
+          announcement: AnnouncementConfig
+          heroBanner: HeroBannerConfig
+          homeDivider: HomeDividerConfig
+          homeDividerAfterCards: HomeDividerConfig
+          homeDividerAfterTabs: HomeDividerConfig
+          homeDividerAfterTrustBanner: HomeDividerConfig
+          homeDividerAfterProduct: HomeDividerConfig
+          homeDividerAfterRelatedProducts: HomeDividerConfig
+          collectionCards: CollectionCardsConfig
+          collectionTabs: CollectionTabsConfig
+          trustBanner: TrustBannerConfig
+          storeFooter: StoreFooterConfig
+          collectionsList: CollectionsListConfig
+          collectionProducts: CollectionProductsConfig
+          productPage: ProductPageConfig
+          relatedProducts: RelatedProductsConfig
+          recentProducts: RecentProductsConfig
+          search: SearchConfig
+          cart: CartConfig
+          account: AccountConfig
+          checkout: CheckoutConfig
+          logoFavicon: LogoFaviconConfig
+          generalSettings: GeneralSettingsConfig
+          floatingButtons: FloatingButtonsConfig
+          badges: BadgesConfig
+          headerNav: HeaderNavSettingsConfig
+        }>
+      })
+      .then((data) => {
+        if (cancelled || blockRemoteSettingsHydrationRef.current) return
+
+        setAnnouncementSaved(data.announcement)
+        setAnnouncementDraft(data.announcement)
+
+        setHeroBannerSaved(data.heroBanner)
         setHeroBannerDraft((prev) =>
-          heroBannerConfigsEqual(prev, heroBannerSavedRef.current) ? data : prev
+          heroBannerConfigsEqual(prev, heroBannerSavedRef.current) ? data.heroBanner : prev
         )
-      })
-      .catch(() => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHeroBannerSaved(DEFAULT_HERO_BANNER)
-        setHeroBannerDraft((prev) =>
-          heroBannerConfigsEqual(prev, heroBannerSavedRef.current) ? DEFAULT_HERO_BANNER : prev
-        )
-      })
-      .finally(() => {
-        if (!cancelled) setHeroBannerLoading(false)
-      })
 
-    return () => {
-      cancelled = true
-    }
-  }, [])
+        setHomeDividerSaved(data.homeDivider)
+        setHomeDividerDraft(data.homeDivider)
+        setHomeDividerAfterCardsSaved(data.homeDividerAfterCards)
+        setHomeDividerAfterCardsDraft(data.homeDividerAfterCards)
+        setHomeDividerAfterTabsSaved(data.homeDividerAfterTabs)
+        setHomeDividerAfterTabsDraft(data.homeDividerAfterTabs)
+        setHomeDividerAfterTrustBannerSaved(data.homeDividerAfterTrustBanner)
+        setHomeDividerAfterTrustBannerDraft(data.homeDividerAfterTrustBanner)
+        setHomeDividerAfterProductSaved(data.homeDividerAfterProduct)
+        setHomeDividerAfterProductDraft(data.homeDividerAfterProduct)
+        setHomeDividerAfterRelatedProductsSaved(data.homeDividerAfterRelatedProducts)
+        setHomeDividerAfterRelatedProductsDraft(data.homeDividerAfterRelatedProducts)
 
-  useEffect(() => {
-    void fetch('/api/admin/home-divider', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_HOME_DIVIDER))
-      .then((data: HomeDividerConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHomeDividerSaved(data)
-        setHomeDividerDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHomeDividerSaved(DEFAULT_HOME_DIVIDER)
-        setHomeDividerDraft(DEFAULT_HOME_DIVIDER)
-      })
-      .finally(() => setHomeDividerLoading(false))
-  }, [])
+        setCollectionCardsSaved(data.collectionCards)
+        setCollectionCardsDraft(data.collectionCards)
+        setCollectionTabsSaved(data.collectionTabs)
+        setCollectionTabsDraft(data.collectionTabs)
+        setTrustBannerSaved(data.trustBanner)
+        setTrustBannerDraft(data.trustBanner)
+        setStoreFooterSaved(data.storeFooter)
+        setStoreFooterDraft(data.storeFooter)
+        setCollectionsListSaved(data.collectionsList)
+        setCollectionsListDraft(data.collectionsList)
 
-  useEffect(() => {
-    void fetch('/api/admin/home-divider-after-cards', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_HOME_DIVIDER))
-      .then((data: HomeDividerConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHomeDividerAfterCardsSaved(data)
-        setHomeDividerAfterCardsDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHomeDividerAfterCardsSaved(DEFAULT_HOME_DIVIDER)
-        setHomeDividerAfterCardsDraft(DEFAULT_HOME_DIVIDER)
-      })
-      .finally(() => setHomeDividerAfterCardsLoading(false))
-  }, [])
+        if (
+          !collectionProductsLocalAuthorityRef.current &&
+          collectionProductsConfigsEqual(
+            collectionProductsDraftRef.current,
+            collectionProductsSavedRef.current
+          )
+        ) {
+          setCollectionProductsSaved(data.collectionProducts)
+          setCollectionProductsDraft(data.collectionProducts)
+        }
 
-  useEffect(() => {
-    void fetch('/api/admin/home-divider-after-tabs', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_HOME_DIVIDER))
-      .then((data: HomeDividerConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHomeDividerAfterTabsSaved(data)
-        setHomeDividerAfterTabsDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHomeDividerAfterTabsSaved(DEFAULT_HOME_DIVIDER)
-        setHomeDividerAfterTabsDraft(DEFAULT_HOME_DIVIDER)
-      })
-      .finally(() => setHomeDividerAfterTabsLoading(false))
-  }, [])
+        if (
+          !productPageLocalAuthorityRef.current &&
+          productPageConfigsEqual(productPageDraftRef.current, productPageSavedRef.current)
+        ) {
+          setProductPageSaved(data.productPage)
+          setProductPageDraft(data.productPage)
+        }
 
-  useEffect(() => {
-    void fetch('/api/admin/collection-cards', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_COLLECTION_CARDS))
-      .then((data: CollectionCardsConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setCollectionCardsSaved(data)
-        setCollectionCardsDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setCollectionCardsSaved(DEFAULT_COLLECTION_CARDS)
-        setCollectionCardsDraft(DEFAULT_COLLECTION_CARDS)
-      })
-      .finally(() => setCollectionCardsLoading(false))
-  }, [])
+        if (
+          !relatedProductsLocalAuthorityRef.current &&
+          relatedProductsConfigsEqual(
+            relatedProductsDraftRef.current,
+            relatedProductsSavedRef.current
+          )
+        ) {
+          setRelatedProductsSaved(data.relatedProducts)
+          setRelatedProductsDraft(data.relatedProducts)
+        }
 
-  useEffect(() => {
-    void fetch('/api/admin/collection-tabs', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_COLLECTION_TABS))
-      .then((data: CollectionTabsConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setCollectionTabsSaved(data)
-        setCollectionTabsDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setCollectionTabsSaved(DEFAULT_COLLECTION_TABS)
-        setCollectionTabsDraft(DEFAULT_COLLECTION_TABS)
-      })
-      .finally(() => setCollectionTabsLoading(false))
-  }, [])
+        if (
+          !recentProductsLocalAuthorityRef.current &&
+          recentProductsConfigsEqual(recentProductsDraftRef.current, recentProductsSavedRef.current)
+        ) {
+          setRecentProductsSaved(data.recentProducts)
+          setRecentProductsDraft(data.recentProducts)
+        }
 
-  useEffect(() => {
-    void fetch('/api/admin/trust-banner', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_TRUST_BANNER))
-      .then((data: TrustBannerConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setTrustBannerSaved(data)
-        setTrustBannerDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setTrustBannerSaved(DEFAULT_TRUST_BANNER)
-        setTrustBannerDraft(DEFAULT_TRUST_BANNER)
-      })
-      .finally(() => setTrustBannerLoading(false))
-  }, [])
+        if (
+          !searchLocalAuthorityRef.current &&
+          searchConfigsEqual(searchDraftRef.current, searchSavedRef.current)
+        ) {
+          setSearchSaved(data.search)
+          setSearchDraft(data.search)
+        }
 
-  useEffect(() => {
-    void fetch('/api/admin/home-divider-after-trust-banner', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_HOME_DIVIDER))
-      .then((data: HomeDividerConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHomeDividerAfterTrustBannerSaved(data)
-        setHomeDividerAfterTrustBannerDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHomeDividerAfterTrustBannerSaved(DEFAULT_HOME_DIVIDER)
-        setHomeDividerAfterTrustBannerDraft(DEFAULT_HOME_DIVIDER)
-      })
-      .finally(() => setHomeDividerAfterTrustBannerLoading(false))
-  }, [])
+        if (
+          !cartLocalAuthorityRef.current &&
+          cartConfigsEqual(cartDraftRef.current, cartSavedRef.current)
+        ) {
+          setCartSaved(data.cart)
+          setCartDraft(data.cart)
+        }
 
-  useEffect(() => {
-    void fetch('/api/admin/home-divider-after-product', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_HOME_DIVIDER))
-      .then((data: HomeDividerConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHomeDividerAfterProductSaved(data)
-        setHomeDividerAfterProductDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHomeDividerAfterProductSaved(DEFAULT_HOME_DIVIDER)
-        setHomeDividerAfterProductDraft(DEFAULT_HOME_DIVIDER)
-      })
-      .finally(() => setHomeDividerAfterProductLoading(false))
-  }, [])
+        if (
+          !accountLocalAuthorityRef.current &&
+          accountConfigsEqual(accountDraftRef.current, accountSavedRef.current)
+        ) {
+          setAccountSaved(data.account)
+          setAccountDraft(data.account)
+        }
 
-  useEffect(() => {
-    void fetch('/api/admin/home-divider-after-related-products', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_HOME_DIVIDER))
-      .then((data: HomeDividerConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHomeDividerAfterRelatedProductsSaved(data)
-        setHomeDividerAfterRelatedProductsDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHomeDividerAfterRelatedProductsSaved(DEFAULT_HOME_DIVIDER)
-        setHomeDividerAfterRelatedProductsDraft(DEFAULT_HOME_DIVIDER)
-      })
-      .finally(() => setHomeDividerAfterRelatedProductsLoading(false))
-  }, [])
+        if (
+          !checkoutLocalAuthorityRef.current &&
+          checkoutConfigsEqual(checkoutDraftRef.current, checkoutSavedRef.current)
+        ) {
+          setCheckoutSaved(data.checkout)
+          setCheckoutDraft(data.checkout)
+        }
 
-  useEffect(() => {
-    void fetch('/api/admin/store-footer', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_STORE_FOOTER))
-      .then((data: StoreFooterConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setStoreFooterSaved(data)
-        setStoreFooterDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setStoreFooterSaved(DEFAULT_STORE_FOOTER)
-        setStoreFooterDraft(DEFAULT_STORE_FOOTER)
-      })
-      .finally(() => setStoreFooterLoading(false))
-  }, [])
+        setLogoFaviconSaved(data.logoFavicon)
+        setLogoFaviconDraft(data.logoFavicon)
+        setGeneralSettingsSaved(data.generalSettings)
+        setGeneralSettingsDraft(data.generalSettings)
 
-  useEffect(() => {
-    void fetch('/api/admin/collections-list', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_COLLECTIONS_LIST))
-      .then((data: CollectionsListConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setCollectionsListSaved(data)
-        setCollectionsListDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setCollectionsListSaved(DEFAULT_COLLECTIONS_LIST)
-        setCollectionsListDraft(DEFAULT_COLLECTIONS_LIST)
-      })
-      .finally(() => setCollectionsListLoading(false))
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    void fetchCollectionProductsSettings()
-      .then((data) => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (collectionProductsLocalAuthorityRef.current) return
-        const dirty = !collectionProductsConfigsEqual(
-          collectionProductsDraftRef.current,
-          collectionProductsSavedRef.current
-        )
-        if (dirty) return
-        setCollectionProductsSaved(data)
-        setCollectionProductsDraft(data)
-      })
-      .catch(() => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (collectionProductsLocalAuthorityRef.current) return
-        const dirty = !collectionProductsConfigsEqual(
-          collectionProductsDraftRef.current,
-          collectionProductsSavedRef.current
-        )
-        if (dirty) return
-        setCollectionProductsSaved(DEFAULT_COLLECTION_PRODUCTS)
-        setCollectionProductsDraft(DEFAULT_COLLECTION_PRODUCTS)
-      })
-      .finally(() => {
-        if (!cancelled) setCollectionProductsLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    void fetchProductPageSettings()
-      .then((data) => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (productPageLocalAuthorityRef.current) return
-        const dirty = !productPageConfigsEqual(
-          productPageDraftRef.current,
-          productPageSavedRef.current
-        )
-        if (dirty) return
-        setProductPageSaved(data)
-        setProductPageDraft(data)
-      })
-      .catch(() => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (productPageLocalAuthorityRef.current) return
-        const dirty = !productPageConfigsEqual(
-          productPageDraftRef.current,
-          productPageSavedRef.current
-        )
-        if (dirty) return
-        setProductPageSaved(DEFAULT_PRODUCT_PAGE)
-        setProductPageDraft(DEFAULT_PRODUCT_PAGE)
-      })
-      .finally(() => {
-        if (!cancelled) setProductPageLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    void fetchRelatedProductsSettings()
-      .then((data) => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (relatedProductsLocalAuthorityRef.current) return
-        const dirty = !relatedProductsConfigsEqual(
-          relatedProductsDraftRef.current,
-          relatedProductsSavedRef.current
-        )
-        if (dirty) return
-        setRelatedProductsSaved(data)
-        setRelatedProductsDraft(data)
-      })
-      .catch(() => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (relatedProductsLocalAuthorityRef.current) return
-        const dirty = !relatedProductsConfigsEqual(
-          relatedProductsDraftRef.current,
-          relatedProductsSavedRef.current
-        )
-        if (dirty) return
-        setRelatedProductsSaved(DEFAULT_RELATED_PRODUCTS)
-        setRelatedProductsDraft(DEFAULT_RELATED_PRODUCTS)
-      })
-      .finally(() => {
-        if (!cancelled) setRelatedProductsLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    void fetchRecentProductsSettings()
-      .then((data) => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (recentProductsLocalAuthorityRef.current) return
-        const dirty = !recentProductsConfigsEqual(
-          recentProductsDraftRef.current,
-          recentProductsSavedRef.current
-        )
-        if (dirty) return
-        setRecentProductsSaved(data)
-        setRecentProductsDraft(data)
-      })
-      .catch(() => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (recentProductsLocalAuthorityRef.current) return
-        const dirty = !recentProductsConfigsEqual(
-          recentProductsDraftRef.current,
-          recentProductsSavedRef.current
-        )
-        if (dirty) return
-        setRecentProductsSaved(DEFAULT_RECENT_PRODUCTS)
-        setRecentProductsDraft(DEFAULT_RECENT_PRODUCTS)
-      })
-      .finally(() => {
-        if (!cancelled) setRecentProductsLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    void fetchSearchSettings()
-      .then((data) => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (searchLocalAuthorityRef.current) return
-        const dirty = !searchConfigsEqual(searchDraftRef.current, searchSavedRef.current)
-        if (dirty) return
-        setSearchSaved(data)
-        setSearchDraft(data)
-      })
-      .catch(() => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (searchLocalAuthorityRef.current) return
-        const dirty = !searchConfigsEqual(searchDraftRef.current, searchSavedRef.current)
-        if (dirty) return
-        setSearchSaved(DEFAULT_SEARCH)
-        setSearchDraft(DEFAULT_SEARCH)
-      })
-      .finally(() => {
-        if (!cancelled) setSearchLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    void fetchCartSettings()
-      .then((data) => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (cartLocalAuthorityRef.current) return
-        const dirty = !cartConfigsEqual(cartDraftRef.current, cartSavedRef.current)
-        if (dirty) return
-        setCartSaved(data)
-        setCartDraft(data)
-      })
-      .catch(() => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (cartLocalAuthorityRef.current) return
-        const dirty = !cartConfigsEqual(cartDraftRef.current, cartSavedRef.current)
-        if (dirty) return
-        setCartSaved(DEFAULT_CART)
-        setCartDraft(DEFAULT_CART)
-      })
-      .finally(() => {
-        if (!cancelled) setCartLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    void fetchAccountSettings()
-      .then((data) => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (accountLocalAuthorityRef.current) return
-        const dirty = !accountConfigsEqual(accountDraftRef.current, accountSavedRef.current)
-        if (dirty) return
-        setAccountSaved(data)
-        setAccountDraft(data)
-      })
-      .catch(() => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (accountLocalAuthorityRef.current) return
-        const dirty = !accountConfigsEqual(accountDraftRef.current, accountSavedRef.current)
-        if (dirty) return
-        setAccountSaved(DEFAULT_ACCOUNT)
-        setAccountDraft(DEFAULT_ACCOUNT)
-      })
-      .finally(() => {
-        if (!cancelled) setAccountLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    void fetchCheckoutSettings()
-      .then((data) => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (checkoutLocalAuthorityRef.current) return
-        const dirty = !checkoutConfigsEqual(checkoutDraftRef.current, checkoutSavedRef.current)
-        if (dirty) return
-        setCheckoutSaved(data)
-        setCheckoutDraft(data)
-      })
-      .catch(() => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        if (checkoutLocalAuthorityRef.current) return
-        const dirty = !checkoutConfigsEqual(checkoutDraftRef.current, checkoutSavedRef.current)
-        if (dirty) return
-        setCheckoutSaved(DEFAULT_CHECKOUT)
-        setCheckoutDraft(DEFAULT_CHECKOUT)
-      })
-      .finally(() => {
-        if (!cancelled) setCheckoutLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    void fetch('/api/admin/logo-favicon', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_LOGO_FAVICON))
-      .then((data: LogoFaviconConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setLogoFaviconSaved(data)
-        setLogoFaviconDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setLogoFaviconSaved(DEFAULT_LOGO_FAVICON)
-        setLogoFaviconDraft(DEFAULT_LOGO_FAVICON)
-      })
-      .finally(() => setLogoFaviconLoading(false))
-  }, [])
-
-  useEffect(() => {
-    void fetch('/api/admin/general-settings', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_GENERAL_SETTINGS))
-      .then((data: GeneralSettingsConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setGeneralSettingsSaved(data)
-        setGeneralSettingsDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setGeneralSettingsSaved(DEFAULT_GENERAL_SETTINGS)
-        setGeneralSettingsDraft(DEFAULT_GENERAL_SETTINGS)
-      })
-      .finally(() => setGeneralSettingsLoading(false))
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    void fetchFloatingButtons()
-      .then((data) => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        setFloatingButtonsSaved(data)
-        setFloatingButtonsDraft((prev) =>
-          floatingButtonsConfigsEqual(prev, floatingButtonsSavedRef.current) ? data : prev
-        )
-      })
-      .catch(() => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        setFloatingButtonsSaved(DEFAULT_FLOATING_BUTTONS)
+        setFloatingButtonsSaved(data.floatingButtons)
         setFloatingButtonsDraft((prev) =>
           floatingButtonsConfigsEqual(prev, floatingButtonsSavedRef.current)
-            ? DEFAULT_FLOATING_BUTTONS
+            ? data.floatingButtons
             : prev
         )
+
+        setBadgesSaved(data.badges)
+        setBadgesDraft((prev) =>
+          badgesConfigsEqual(prev, badgesSavedRef.current) ? data.badges : prev
+        )
+
+        setHeaderNavSaved(data.headerNav)
+        setHeaderNavDraft(data.headerNav)
+      })
+      .catch((err) => {
+        console.error('Admin settings bootstrap failed:', err)
       })
       .finally(() => {
-        if (!cancelled) setFloatingButtonsLoading(false)
+        if (cancelled) return
+        setAnnouncementLoading(false)
+        setHeroBannerLoading(false)
+        setHomeDividerLoading(false)
+        setHomeDividerAfterCardsLoading(false)
+        setHomeDividerAfterTabsLoading(false)
+        setHomeDividerAfterTrustBannerLoading(false)
+        setHomeDividerAfterProductLoading(false)
+        setHomeDividerAfterRelatedProductsLoading(false)
+        setCollectionCardsLoading(false)
+        setCollectionTabsLoading(false)
+        setTrustBannerLoading(false)
+        setStoreFooterLoading(false)
+        setCollectionsListLoading(false)
+        setCollectionProductsLoading(false)
+        setProductPageLoading(false)
+        setRelatedProductsLoading(false)
+        setRecentProductsLoading(false)
+        setSearchLoading(false)
+        setCartLoading(false)
+        setAccountLoading(false)
+        setCheckoutLoading(false)
+        setLogoFaviconLoading(false)
+        setGeneralSettingsLoading(false)
+        setFloatingButtonsLoading(false)
+        setBadgesLoading(false)
+        setHeaderNavLoading(false)
       })
 
     return () => {
       cancelled = true
     }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    void fetchBadgesSettings()
-      .then((data) => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        setBadgesSaved(data)
-        setBadgesDraft((prev) =>
-          badgesConfigsEqual(prev, badgesSavedRef.current) ? data : prev
-        )
-      })
-      .catch(() => {
-        if (cancelled) return
-        if (blockRemoteSettingsHydrationRef.current) return
-        setBadgesSaved(DEFAULT_BADGES)
-        setBadgesDraft((prev) =>
-          badgesConfigsEqual(prev, badgesSavedRef.current) ? DEFAULT_BADGES : prev
-        )
-      })
-      .finally(() => {
-        if (!cancelled) setBadgesLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    void fetch('/api/admin/header-settings', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : DEFAULT_HEADER_NAV_SETTINGS))
-      .then((data: HeaderNavSettingsConfig) => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHeaderNavSaved(data)
-        setHeaderNavDraft(data)
-      })
-      .catch(() => {
-        if (blockRemoteSettingsHydrationRef.current) return
-        setHeaderNavSaved(DEFAULT_HEADER_NAV_SETTINGS)
-        setHeaderNavDraft(DEFAULT_HEADER_NAV_SETTINGS)
-      })
-      .finally(() => setHeaderNavLoading(false))
   }, [])
 
   const announcementDirty = useMemo(

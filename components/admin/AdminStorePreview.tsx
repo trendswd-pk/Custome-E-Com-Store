@@ -298,6 +298,7 @@ export default function AdminStorePreview() {
     void run()
 
     const intervalId = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       void fetchPreviewMenu(menuSelection.menuId, menuSelection.menuHandle)
         .then((items) => {
           if (!cancelled) setPreviewMenu(items)
@@ -308,6 +309,7 @@ export default function AdminStorePreview() {
     }, MENU_ADMIN_PREVIEW_REFRESH_MS)
 
     const onFocus = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       void run()
     }
     window.addEventListener('focus', onFocus)

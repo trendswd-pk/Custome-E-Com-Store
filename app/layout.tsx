@@ -3,6 +3,8 @@ import { Inter } from 'next/font/google'
 import 'bootstrap/dist/css/bootstrap-grid.min.css'
 import './globals.css'
 import ThemeInit from '@/components/ThemeInit'
+import AuthHashHandler from '@/components/AuthHashHandler'
+import AuthHashRedirectScript from '@/components/AuthHashRedirectScript'
 import LayoutContent from '@/components/LayoutContent'
 import { fetchShopifyShopName } from '@/lib/shopify-shop-server'
 
@@ -31,7 +33,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className} suppressHydrationWarning>
+        {/* Before React: recovery hash → /myadmin/reset-password (no storefront flash) */}
+        <AuthHashRedirectScript />
         <ThemeInit />
+        <AuthHashHandler />
         <LayoutContent>{children}</LayoutContent>
       </body>
     </html>

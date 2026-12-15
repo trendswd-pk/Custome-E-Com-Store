@@ -10,11 +10,13 @@ function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
+    setInfo(null)
     setSubmitting(true)
     try {
       const supabase = createSupabaseBrowserClient()
@@ -31,6 +33,30 @@ function LoginForm() {
       router.refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const onForgotPassword = async () => {
+    setError(null)
+    setInfo(null)
+    const trimmed = email.trim()
+    if (!trimmed) {
+      setError('Enter your email above, then click Forgot password.')
+      return
+    }
+    setSubmitting(true)
+    try {
+      const supabase = createSupabaseBrowserClient()
+      const redirectTo = `${window.location.origin}/myadmin/reset-password`
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(trimmed, {
+        redirectTo,
+      })
+      if (resetError) throw resetError
+      setInfo('Password reset email sent. Open the link, then set a new password.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send reset email')
     } finally {
       setSubmitting(false)
     }
@@ -74,12 +100,27 @@ function LoginForm() {
             </p>
           ) : null}
 
+          {info ? (
+            <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+              {info}
+            </p>
+          ) : null}
+
           <button
             type="submit"
             disabled={submitting}
             className="flex h-10 w-full items-center justify-center rounded-md bg-gray-900 text-sm font-semibold text-white hover:bg-gray-800 disabled:bg-gray-400"
           >
             {submitting ? 'Signing in…' : 'Sign in'}
+          </button>
+
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => void onForgotPassword()}
+            className="w-full text-center text-sm text-gray-600 underline-offset-2 hover:text-gray-900 hover:underline disabled:opacity-50"
+          >
+            Forgot password?
           </button>
         </form>
       </div>

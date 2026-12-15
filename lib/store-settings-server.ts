@@ -124,6 +124,54 @@ export async function readStoreSettingValue(key: string): Promise<Record<string,
 }
 
 /**
+ * Read many store_settings keys in one round-trip (RPC when available, else `.in()` select).
+ * Missing keys are omitted from the result map.
+ */
+export async function readStoreSettingsBundle(
+  keys: string[]
+): Promise<Record<string, Record<string, unknown>>> {
+  if (!isSupabaseConfigured()) return {}
+
+  const safeKeys = [...new Set(keys.map((k) => String(k ?? '').trim()).filter(Boolean))]
+  if (!safeKeys.length) return {}
+
+  const admin = getSupabaseAdmin()
+  const out: Record<string, Record<string, unknown>> = {}
+
+  try {
+    const rpc = await admin.rpc('get_store_settings_bundle', { p_keys: safeKeys })
+    if (!rpc.error && rpc.data && typeof rpc.data === 'object' && !Array.isArray(rpc.data)) {
+      for (const [key, raw] of Object.entries(rpc.data as Record<string, unknown>)) {
+        const parsed = parseStoreSettingValue(raw)
+        if (parsed) out[key] = parsed
+      }
+      return out
+    }
+    if (rpc.error) {
+      console.warn('get_store_settings_bundle RPC unavailable, falling back to select.in:', rpc.error.message)
+    }
+  } catch (e) {
+    console.warn('get_store_settings_bundle RPC failed, falling back to select.in:', e)
+  }
+
+  const { data, error } = await admin.from('store_settings').select('key,value').in('key', safeKeys)
+
+  if (error) {
+    console.error('Supabase read store_settings bundle error:', error.message)
+    return {}
+  }
+
+  for (const row of data ?? []) {
+    const key = String((row as { key?: string }).key ?? '').trim()
+    if (!key) continue
+    const parsed = parseStoreSettingValue((row as { value?: unknown }).value)
+    if (parsed) out[key] = parsed
+  }
+
+  return out
+}
+
+/**
  * Write settings, then confirm with a fresh table read.
  * Never return success unless verified data matches the payload (including nested fields).
  */

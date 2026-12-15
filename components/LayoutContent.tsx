@@ -61,9 +61,32 @@ function StoreShell({ children }: { children: React.ReactNode }) {
   )
 }
 
+function hasAuthRecoveryHash(): boolean {
+  if (typeof window === 'undefined') return false
+  const hash = window.location.hash.replace(/^#/, '')
+  if (!hash) return false
+  const params = new URLSearchParams(hash)
+  const type = params.get('type')
+  return (
+    type === 'recovery' ||
+    type === 'invite' ||
+    (Boolean(params.get('access_token')) && type === 'magiclink')
+  )
+}
+
 export default function LayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const isCheckout = pathname === '/checkout' || pathname.startsWith('/checkout/')
+  // Avoid mounting storefront shell while recovery hash redirects away from `/`.
+  const [authHashPending] = useState(() => hasAuthRecoveryHash() && !pathname.startsWith('/myadmin'))
+
+  if (authHashPending) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-100 text-sm text-gray-600">
+        Opening password reset…
+      </div>
+    )
+  }
 
   return (
     <StoreThemeProvider>

@@ -1,0 +1,3 @@
+-- Moved for per-client rollout.
+-- Run this instead:
+--   database/updates/2026-12-15/001-get-store-settings-bundle.sql

@@ -57,8 +57,12 @@ export function mainMenusEqual(a: StoreNavItem[], b: StoreNavItem[]): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
-/** Background refresh on live storefront (admin preview fetches directly). */
-export const MENU_BACKGROUND_REFRESH_MS = 60 * 1000
+/**
+ * Background Shopify menu refresh on live storefront.
+ * Kept long on purpose for Vercel Hobby / free-tier Active CPU.
+ * Realtime + focus refresh cover admin saves sooner.
+ */
+export const MENU_BACKGROUND_REFRESH_MS = 15 * 60 * 1000
 
-/** Admin theme preview — poll Shopify while editor is open. */
-export const MENU_ADMIN_PREVIEW_REFRESH_MS = 30 * 1000
+/** Admin theme preview — poll Shopify while editor is open (tab must be visible). */
+export const MENU_ADMIN_PREVIEW_REFRESH_MS = 5 * 60 * 1000

@@ -20,11 +20,14 @@ export async function middleware(request: NextRequest) {
 
   const isAdminPage = pathname.startsWith('/myadmin')
   const isLoginPage = pathname === '/myadmin/login' || pathname.startsWith('/myadmin/login/')
+  const isResetPasswordPage =
+    pathname === '/myadmin/reset-password' || pathname.startsWith('/myadmin/reset-password/')
+  const isPublicAdminAuthPage = isLoginPage || isResetPasswordPage
   const isAdminApi = pathname.startsWith('/api/admin')
   const isAuthApi =
     pathname.startsWith('/api/admin/auth/') || pathname === '/api/admin/auth'
 
-  if (isAdminPage && !isLoginPage && !user) {
+  if (isAdminPage && !isPublicAdminAuthPage && !user) {
     const loginUrl = request.nextUrl.clone()
     loginUrl.pathname = '/myadmin/login'
     loginUrl.searchParams.set('next', pathname)

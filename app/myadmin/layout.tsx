@@ -215,7 +215,12 @@ function MyAdminShell({ children }: { children: React.ReactNode }) {
 
 export default function MyAdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  if (pathname === '/myadmin/login' || pathname.startsWith('/myadmin/login/')) {
+  if (
+    pathname === '/myadmin/login' ||
+    pathname.startsWith('/myadmin/login/') ||
+    pathname === '/myadmin/reset-password' ||
+    pathname.startsWith('/myadmin/reset-password/')
+  ) {
     return <>{children}</>
   }
 

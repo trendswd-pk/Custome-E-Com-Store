@@ -138,6 +138,35 @@ grant execute on function public.force_upsert_store_setting(text, jsonb) to serv
 grant execute on function public.get_store_setting(text) to service_role;
 grant execute on function public.upsert_store_setting(text, jsonb) to service_role;
 
+-- Batch read (admin / theme bootstrap — one round-trip)
+create or replace function public.get_store_settings_bundle(p_keys text[])
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  result jsonb := '{}'::jsonb;
+begin
+  if p_keys is null or array_length(p_keys, 1) is null then
+    return result;
+  end if;
+
+  select coalesce(jsonb_object_agg(s.key, s.value), '{}'::jsonb)
+    into result
+  from public.store_settings s
+  where s.key = any (
+    select trim(k) from unnest(p_keys) as k where length(trim(k)) > 0
+  );
+
+  return coalesce(result, '{}'::jsonb);
+end;
+$$;
+
+alter function public.get_store_settings_bundle(text[]) owner to postgres;
+revoke all on function public.get_store_settings_bundle(text[]) from public;
+grant execute on function public.get_store_settings_bundle(text[]) to service_role;
+
 -- ---------------------------------------------------------------------------
 -- Default rows (on conflict do nothing — will not overwrite live admin data)
 -- ---------------------------------------------------------------------------

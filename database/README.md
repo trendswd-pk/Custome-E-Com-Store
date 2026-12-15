@@ -13,6 +13,12 @@ That single file creates:
 
 It is **idempotent**: safe to re-run. Existing keys are **not** overwritten (`on conflict do nothing`).
 
+### Dated updates (existing client stores)
+
+Code update ke baad har client Supabase pe us din ka folder run karo:
+
+→ [`updates/`](./updates/) (e.g. [`updates/2026-12-15/`](./updates/2026-12-15/))
+
 ### Optional patches (existing projects)
 
 | File | When |
